@@ -1,0 +1,14 @@
+[
+  {
+    "model": "Mean predictor (Dummy)",
+    "rmse": 7.347,
+    "mae": 5.955,
+    "r2": -0.004
+  },
+  {
+    "model": "Linear Regression",
+    "rmse": 2.857,
+    "mae": 2.264,
+    "r2": 0.848
+  }
+]
