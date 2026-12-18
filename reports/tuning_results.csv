@@ -1,0 +1,5 @@
+model,cv_rmse,cv_std,test_rmse,test_mae,test_r2,test_rmse_improvement_%
+Linear Regression (baseline),3.487,0.248,2.857,2.264,0.848,0.0
+Ridge (tuned),3.48,0.235,2.86,2.265,0.848,-0.1
+Random Forest (tuned),2.958,0.112,2.085,1.546,0.919,27.0
+Gradient Boosting (tuned),2.795,0.177,2.345,1.771,0.898,17.9

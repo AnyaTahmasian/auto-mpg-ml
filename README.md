@@ -1,8 +1,10 @@
-# Auto MPG: Data Preprocessing & Baseline Model
+# Auto MPG: Fuel-Efficiency Prediction
 
 Predicting a car's fuel efficiency (miles per gallon) from its specifications, using the classic **Auto MPG** dataset (UCI Machine Learning Repository; 406 cars, 1970–1982).
 
-This first stage of the project covers loading the data, cleaning it, handling missing values, and training baseline models with evaluated performance metrics.
+The project has two stages:
+1. **Preprocessing & baseline:** data cleaning, missing-value handling, and baseline models with evaluated metrics
+2. **Optimization:** cross-validation and hyperparameter tuning (GridSearchCV), compared against the baseline
 
 ## Dataset
 
@@ -45,11 +47,16 @@ Linear Regression explains about 85% of the variance in fuel efficiency. Its res
 ```
 auto-mpg-ml/
 ├── data/auto_mpg.csv                          # raw dataset
-├── notebooks/01_preprocessing_and_baseline.ipynb  # exploration + full walkthrough
-├── src/baseline.py                            # reproducible preprocessing + baseline script
+├── notebooks/
+│   ├── 01_preprocessing_and_baseline.ipynb    # EDA, cleaning, baseline
+│   └── 02_model_optimization.ipynb            # CV + hyperparameter tuning
+├── src/
+│   ├── baseline.py                            # preprocessing + baseline script
+│   └── tuning.py                              # CV + GridSearchCV script
 ├── reports/
-│   ├── baseline_metrics.csv / .json           # saved metrics
-│   └── figures/baseline_pred_vs_actual.png
+│   ├── baseline_metrics.csv / .json
+│   ├── tuning_results.csv, best_params.json
+│   └── figures/ (baseline_pred_vs_actual.png, model_comparison.png)
 └── requirements.txt
 ```
 
@@ -57,13 +64,41 @@ auto-mpg-ml/
 
 ```bash
 pip install -r requirements.txt
-python src/baseline.py                 # prints metrics, saves reports/
+python src/baseline.py                 # stage 1: baseline
+python src/tuning.py                   # stage 2: tuning (~1 min)
 jupyter notebook notebooks/            # open the walkthrough notebook
 ```
 
+## Stage 2: Model optimization & hyperparameter tuning
+
+The second stage (`src/tuning.py`, `notebooks/02_model_optimization.ipynb`) builds on the baseline:
+
+- **5-fold cross-validation** (`KFold`, shuffled) on the training set, giving a more reliable estimate than a single split
+- **GridSearchCV** tuning of three models, each using the same preprocessing pipeline as the baseline:
+  - Ridge: `alpha` (5 values)
+  - Random Forest: `n_estimators`, `max_depth`, `min_samples_leaf`, `max_features` (36 combinations)
+  - Gradient Boosting: `n_estimators`, `learning_rate`, `max_depth`, `subsample` (24 combinations)
+- Final evaluation of every model once on the same held-out test set
+
+### Results
+
+| Model | CV RMSE (± std) | Test RMSE | Test MAE | Test R² | Improvement vs baseline |
+|---|---|---|---|---|---|
+| Linear Regression (baseline) | 3.487 ± 0.248 | 2.857 | 2.264 | 0.848 | n/a |
+| Ridge (tuned) | 3.480 ± 0.235 | 2.860 | 2.265 | 0.848 | -0.1% |
+| Random Forest (tuned) | 2.958 ± 0.112 | **2.085** | **1.546** | **0.919** | **27.0%** |
+| Gradient Boosting (tuned) | **2.795 ± 0.177** | 2.345 | 1.771 | 0.898 | 17.9% |
+
+![Model comparison](reports/figures/model_comparison.png)
+
+**Takeaways**
+- Ridge doesn't help: the baseline's problem isn't overfitting but non-linearity.
+- Tree-based models capture the non-linear relationships and clearly beat the baseline. Random Forest cuts test RMSE by about 27%.
+- Gradient Boosting is best in cross-validation and Random Forest is best on the small (80-car) test set. CV is the more reliable guide for choosing between them.
+- The best hyperparameters are saved in `reports/best_params.json`.
+
 ## Next steps
 
-- Non-linear models (Random Forest, Gradient Boosting)
-- k-fold cross-validation
-- Hyperparameter tuning with GridSearchCV / Optuna
-- Comparison chart of every model against this baseline
+- Optuna for a wider hyperparameter search
+- Feature engineering (power-to-weight ratio, brand extracted from the car name)
+- Train the final model on all the data and save it
